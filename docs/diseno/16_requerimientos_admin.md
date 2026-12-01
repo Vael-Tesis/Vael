@@ -1,11 +1,11 @@
-> COPIA del documento del Drive `VAEL/Docs/16_requerimientos_admin.md`, versión 1.6 — **APROBADO** (2026-10-18); estado actualizado el 2026-11-04, copiada el 2026-11-04.
+> COPIA del documento del Drive `VAEL/Docs/16_requerimientos_admin.md`, versión 1.7 — **APROBADO** (2026-10-18); estado actualizado el 2026-12-01, copiada el 2026-12-01.
 > La fuente de verdad es el Drive. No editar aquí: los cambios se hacen en el Drive y se vuelven a copiar.
 
 # 16 — Requerimientos funcionales del perfil Admin RRHH
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.6 — **APROBADO** (2026-10-18); estado actualizado el 2026-11-04 |
+| Versión | 1.7 — **APROBADO** (2026-10-18); estado actualizado el 2026-12-01 |
 | Tarea de origen | PLN-A-03 |
 | Fuentes | Monografía, sección 1.3; doc 15 (matriz); DEC-007 a DEC-024 |
 | Backlog | Cada requerimiento corresponde a una historia de usuario del Product Backlog (`VAEL/Docs/Scrum`) |
@@ -101,7 +101,7 @@ Las dos partes de un criterio que solo se podían ver en el navegador, la redire
 | RF-A-19 | DEV-A-10 · PR #29 |
 | RF-A-20 | TST-C-01 · PR #32 (77 de 77 endpoints autenticados cubiertos; 0 accesos cruzados) |
 
-**H-50:** según el registro de TST-A-01, sus dos condiciones se cumplen desde el 2026-11-01: HU-21 completa y RF-A-01 a RF-A-13 en verde (pruebas automáticas sobre PostgreSQL, más la E2E contra el backend y el frontend reales con los datos semilla). **Queda pendiente que el Product Owner lo declare.** Nota honesta: se cumplió después del cierre del Sprint 1 (2026-10-23), no al cierre como pedía el criterio.
+**H-50:** según el registro de TST-A-01, sus dos condiciones se cumplen desde el 2026-11-01: HU-21 completa y RF-A-01 a RF-A-13 en verde (pruebas automáticas sobre PostgreSQL, más la E2E contra el backend y el frontend reales con los datos semilla). **Declarado por el Product Owner (Gabriel Llanos) el 2026-12-01** (CIE-14). Nota honesta: se cumplió después del cierre del Sprint 1 (2026-10-23), no al cierre como pedía el criterio.
 
 ## Criterio del perfil Admin al 100% (E3)
 
@@ -120,3 +120,4 @@ RF-A-01 a RF-A-20 en verde, la suite de aislamiento (TST-C-01) en verde y el per
 | 1.4 | 2026-11-03 | Resultado de TST-A-01: RF-A-01 a RF-A-20 en verde (PR #33) y E2E con Playwright (PR #34); RF-A-14 a RF-A-20 implementados en el Sprint 2; condiciones de H-50 cumplidas, pendiente su declaración; falta desplegar el Sprint 2 en AWS para el criterio de E3 |
 | 1.5 | 2026-11-03 | CA de RF-A-15 con la regla de DEC-022 (recomendación por ranking, empates en el último puesto y candidatos sin `score_final`), como lo pide su sección "Consecuencias". TST-A-01 ya lo verificó con sus cuatro pruebas de DEC-022 (`docs/validacion/rf_admin.md`): sigue en verde |
 | 1.6 | 2026-11-04 | Fusión con los borradores del Sprint 2: CA de RF-A-17 (marcado explícito y aislamiento), RF-A-18 (cambio de contraseña, listar admin y gerente) y RF-A-19 (detalle de cifras, filtro y aislamiento); CA de RF-A-10 con el desglose de DEC-024 (DEV-C-14 · PR #38); verificación en el navegador de RF-A-14 a RF-A-19; fuentes hasta DEC-024 |
+| 1.7 | 2026-12-01 | H-50 declarado por el Product Owner (Gabriel Llanos, CIE-14). Publicada por Gabriel Llanos; el original de Diego Nina queda en `_historial` como v1.6 |

@@ -1,13 +1,13 @@
-> COPIA del documento del Drive `VAEL/Docs/17_convenciones_documentacion.md`, versión 1.2 — **APROBADO** (2026-10-28), copiada el 2026-11-04.
+> COPIA del documento del Drive `VAEL/Docs/17_convenciones_documentacion.md`, versión 1.3 — actualización aditiva sobre la v1.2 **APROBADA** (2026-10-28), copiada el 2026-12-01.
 > La fuente de verdad es el Drive. No editar aquí: los cambios se hacen en el Drive y se vuelven a copiar.
 
 # 17 — Convenciones de documentación
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.2 — **APROBADO** (2026-10-28) |
-| Actualizado | 2026-10-28 |
-| Aprobación | Gabriel Llanos (Product Owner) en la revisión del PR #22; Diego Nina (Scrum Master), autor |
+| Versión | 1.3 — actualización aditiva sobre la v1.2 **APROBADA** (2026-10-28) |
+| Actualizado | 2026-12-01 |
+| Aprobación | v1.2 aprobada por Gabriel Llanos (Product Owner) en la revisión del PR #22; Diego Nina (Scrum Master), autor. La v1.3 solo agrega dos fuentes de verdad que ya existían en el repositorio; queda a ratificar en la revisión siguiente |
 | Aplica a | Toda la documentación de VAEL: Drive `VAEL/Docs`, `docs/decisiones/`, `docs/diseno/`, `CLAUDE.md` y artefactos de Scrum |
 | Lo usan | Las personas del equipo, **Claude Code** (en el repositorio) y **Claude en el chat** (con el conector de Drive) |
 | Copia en el repositorio | `docs/diseno/17_convenciones_documentacion.md` (DEC-019) |
@@ -25,6 +25,8 @@ Este documento es la referencia única de cómo se documenta en VAEL. **Un agent
 | Instrucciones para Claude Code | `CLAUDE.md` (derivado del Drive y de los ADR) | — |
 | Backlog, estimaciones, Burndown | `VAEL/Docs/Scrum/VAEL_Product_Backlog.xlsx` | — |
 | Estado de cada tarea | GitHub Projects (DEC-020) | — |
+| **Resultado de la validación de los requerimientos funcionales** (RF-A-01 a RF-A-20, TST-A-01) | Repositorio, `docs/validacion/` | Resumido en el doc 16 |
+| **Consultas, materiales y datos crudos de las métricas** (OE1 a OE4, doc 14) | Repositorio, `docs/metricas/` | Resultados citados en el doc 14 |
 
 **Las copias de `docs/diseno/` nunca se editan.** Se cambia el documento del Drive y se vuelve a copiar con el script.
 
@@ -90,7 +92,8 @@ Al integrar una historia, los elementos que construyó pasan de "Planificado" o 
 | La infraestructura en AWS, o la lista cerrada de operaciones del sistema | Docs 03 y 09 |
 | Una dependencia o una herramienta | Doc 04 |
 | Un requerimiento o su criterio de aceptación | Doc 16 y el Product Backlog |
-| Una métrica o su forma de medirla | Doc 14 |
+| Una métrica o su forma de medirla | Doc 14; el dato crudo o la consulta, en `docs/metricas/` |
+| El resultado de la validación de un requerimiento funcional | `docs/validacion/`; el doc 16 si cambia su criterio de aceptación |
 | Los datos semilla | Doc 13 |
 | **Una decisión nueva** | ADR en `docs/decisiones/`, su índice (`README.md`), la sección 4 del roadmap y todos los documentos que la decisión diga en "Consecuencias" |
 | El avance de las tareas | Roadmap, sección 11 (registro de avance) |
@@ -200,3 +203,4 @@ Antes de dar por terminado el trabajo, verificar:
 | 1.0 | 2026-10-27 | Propuesta inicial: reúne las convenciones dispersas; matriz de coherencia, plantillas de Scrum y uso con Claude Code y Claude en el chat |
 | 1.1 | 2026-10-28 | Corrección: se retira la afirmación de que Google Docs corrompe los `.md` (era un efecto de la herramienta de lectura). Regla de propiedad de archivos al archivar versiones. Lista cerrada en la matriz (docs 03 y 09) |
 | 1.2 | 2026-10-28 | **Aprobado** por el equipo (revisión del PR #22). Precisión de la regla de propiedad: el original del propietario puede quedar en `Docs` renombrado de forma inequívoca hasta que lo retire, pero nunca con el nombre del documento vigente |
+| 1.3 | 2026-12-01 | Se agregan como fuentes de verdad `docs/validacion/` (resultado de RF-A-01 a RF-A-20) y `docs/metricas/` (consultas y datos crudos de OE1 a OE4), que ya existían en el repositorio y estaban registradas en el doc 00 desde la v3.0 pero no en este documento. La matriz de coherencia de la sección 6 recoge ambas rutas. Tarea CIE-11 del tablero de cierre del ciclo 2026-2 |
