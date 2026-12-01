@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Propuesta |
+| Estado | Aprobada (2026-12-01, cierre del ciclo, CIE-09) |
 | Fecha | 2026-11-08 |
 | Tarea de origen | DEV-C-15 (pedido del Product Owner para las exposiciones) |
 | Propuesto por | Gabriel Llanos (Product Owner); registrada por Gabriel Llanos |

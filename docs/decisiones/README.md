@@ -28,8 +28,8 @@ Cada decisión de implementación se registra como `DEC-NNN` en formato ADR (*Ar
 | DEC-022 | Recomendación de finalistas con `top_candidatos_finalistas` (modifica DEC-009, punto 2) | [DEC-022](DEC-022-lote-finalistas.md) |
 | DEC-023 | S3 y correo locales para desarrollo: Adobe S3Mock y Mailpit | [DEC-023](DEC-023-s3-y-correo-locales.md) |
 | DEC-024 | Desglose ponderado y auditable del `score_cv` (corrige el doc 08; se implementa en DEV-C-14) | [DEC-024](DEC-024-desglose-score-cv.md) |
-| DEC-025 | Qwen del instituto como IA de respaldo de Gemini (**Propuesta**) | [DEC-025](DEC-025-ia-respaldo-qwen.md) |
-| DEC-026 | Registros separados del OE2 para Gemini y Qwen (**Propuesta**) | [DEC-026](DEC-026-oe2-registros-gemini-y-qwen.md) |
-| DEC-027 | Formulario de demo de la landing con una Lambda permanente y SES (**Propuesta**) | [DEC-027](DEC-027-formulario-demo-lambda.md) |
+| DEC-025 | Qwen del instituto como IA de respaldo de Gemini | [DEC-025](DEC-025-ia-respaldo-qwen.md) |
+| DEC-026 | Registros separados del OE2 para Gemini y Qwen | [DEC-026](DEC-026-oe2-registros-gemini-y-qwen.md) |
+| DEC-027 | Formulario de demo de la landing con una Lambda permanente y SES | [DEC-027](DEC-027-formulario-demo-lambda.md) |
 
 La siguiente decisión nueva usa el número DEC-028.
