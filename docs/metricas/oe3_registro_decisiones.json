@@ -1,0 +1,32 @@
+{
+  "indicador": "OE3 — Registro de las decisiones (doc 14)",
+  "medido_en": "2026-12-01T15:19:27+00:00",
+  "consulta": "docs/metricas/oe3_registro_decisiones.sql",
+  "commit": "4f63990",
+  "usuario_bd": "vael_system",
+  "entorno": "Base local de desarrollo (docker compose) con datos ficticios: semillas del doc 13, validación de RF-A-01 a RF-A-20 y grabaciones de la demo. El entorno de AWS se elimina al apagarse, así que sus datos no se conservan.",
+  "cobertura_por_etapa": [
+    {
+      "etapa": "CV",
+      "completaron": 15,
+      "con_decision": 15,
+      "cobertura_pct": 100.0
+    },
+    {
+      "etapa": "EXAMEN",
+      "completaron": 8,
+      "con_decision": 8,
+      "cobertura_pct": 100.0
+    }
+  ],
+  "etapa_entrevista": "Ningún candidato completó la entrevista: la entrevista por voz pertenece al perfil Candidato (Ruta B, siguiente ciclo). La meta se verifica en las etapas CV y EXAMEN.",
+  "contrarias_sin_justificacion": 0,
+  "totales": {
+    "decisiones": 23,
+    "contrarias": 1,
+    "empresas": 3,
+    "desde": "2026-10-25T20:14:38",
+    "hasta": "2026-11-11T00:17:08"
+  },
+  "resultado": "Meta cumplida en las etapas medidas: 100 % de cobertura en CV (15 de 15) y en EXAMEN (8 de 8); 0 decisiones contrarias a la IA sin justificación (hay 1 contraria y está justificada)."
+}
