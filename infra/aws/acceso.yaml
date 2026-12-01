@@ -9,6 +9,12 @@ Parameters:
   Repositorio:
     Type: String
     Default: Vael-Tesis/Vael
+  RepositorioConIds:
+    Type: String
+    Default: Vael-Tesis@328044813/Vael@1366399768
+    Description: >-
+      El mismo repositorio en el formato con identificadores numéricos (organización@id/repo@id) con
+      el que GitHub firma el token; verificado en CloudTrail el 2026-12-01 (CIE-07)
   Rama:
     Type: String
     Default: main
@@ -75,7 +81,11 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub "repo:${Repositorio}:ref:refs/heads/${Rama}"
+                # GitHub puede firmar el sub con o sin identificadores numéricos: se aceptan los dos
+                # formatos del mismo repositorio y la misma rama, y ningún otro (CIE-07)
+                token.actions.githubusercontent.com:sub:
+                  - !Sub "repo:${Repositorio}:ref:refs/heads/${Rama}"
+                  - !Sub "repo:${RepositorioConIds}:ref:refs/heads/${Rama}"
       Policies:
         - PolicyName: despliegue
           PolicyDocument:
