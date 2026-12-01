@@ -40,7 +40,9 @@ $raiz = Split-Path $PSScriptRoot -Parent
 $inicio = Get-Date
 # En Windows PowerShell 5.1, $IsWindows no existe (es $null): ahí también es Windows
 $enWindows = ($null -eq $IsWindows) -or $IsWindows
-$awsExe = if ($enWindows) { "aws.exe" } else { "aws" }
+# Fuera de Windows se usa la ruta completa: "aws" a secas resolvería a la función Aws de este
+# script (PowerShell prioriza las funciones y no distingue mayúsculas) y se llamaría a sí misma
+$awsExe = if ($enWindows) { "aws.exe" } else { (Get-Command aws -CommandType Application | Select-Object -First 1).Source }
 $perfilArgs = if ($Perfil) { @("--profile", $Perfil) } else { @() }
 $rolCfn = if ($env:VAEL_ROL_CFN) { @("--role-arn", $env:VAEL_ROL_CFN) } else { @() }
 
