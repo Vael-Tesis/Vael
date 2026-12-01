@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Propuesta |
+| Estado | Aprobada (2026-12-01, cierre del ciclo, CIE-09) |
 | Fecha | 2026-11-10 |
 | Tarea de origen | TST-A-06 (medición del OE2 para la presentación del 2026-11-11) |
 | Propuesto por | Gabriel Llanos (Product Owner); registrada por Gabriel Llanos |
