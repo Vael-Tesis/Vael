@@ -1,13 +1,13 @@
-> COPIA del documento del Drive `VAEL/Docs/08_servicios_negocio.md`, versión 3.0, copiada el 2026-11-04.
+> COPIA del documento del Drive `VAEL/Docs/08_servicios_negocio.md`, versión 3.2, copiada el 2026-11-10.
 > La fuente de verdad es el Drive. No editar aquí: los cambios se hacen en el Drive y se vuelven a copiar.
 
 # 08 — Servicios de Negocio
 
 | Campo | Valor |
 |---|---|
-| Versión | 3.0 |
-| Actualizado | 2026-11-03 |
-| Fuente de verdad | Código en `backend/app/services/`, `backend/app/core/` y `backend/app/scripts/` (revisado tras el Sprint 2, 2026-11-03) + DEC-001, DEC-002, DEC-007, DEC-009, DEC-010, DEC-013, DEC-015, DEC-016, DEC-018, DEC-022, DEC-024 |
+| Versión | 3.2 |
+| Actualizado | 2026-11-10 |
+| Fuente de verdad | Código en `backend/app/services/`, `backend/app/core/` y `backend/app/scripts/` (revisado tras el Sprint 2, 2026-11-03) + DEC-001, DEC-002, DEC-007, DEC-009, DEC-010, DEC-013, DEC-015, DEC-016, DEC-018, DEC-022, DEC-024, DEC-025, DEC-026 |
 | Copia en el repositorio | `docs/diseno/08_servicios_negocio.md` (DEC-019). La fuente es este documento |
 
 Los servicios contienen la lógica de negocio y no dependen de FastAPI. Estados: **Implementado** · **Cambia (tarea · historia)** · **Planificado (tarea · historia)** · **Se elimina (tarea)**. Lo integrado en los Sprints 1 y 2 indica la tarea y el PR.
@@ -34,24 +34,35 @@ backend ──despachar_tarea──▶ SQS ──▶ Lambda (calcular_*) ──H
           (desarrollo: en proceso, sin SQS ni HTTP)
 ```
 
-El mensaje incluye: `tenant_id`, identificadores, key del archivo en S3 y los datos del prompt (requisitos, habilidades, instrucciones de IA del área y de la vacante). Así la Lambda no necesita consultar la base de datos.
+El mensaje incluye: `tipo`, `tenant_id`, identificadores, key del archivo en S3 y los datos del prompt (requisitos, habilidades, instrucciones de IA del área y de la vacante). Así la Lambda no necesita consultar la base de datos. **Implementado (DEV-C-13 · HU-23 · PR #42).** La Lambda (`app/lambda_handler.py`, imagen `backend/Dockerfile.lambda`) recibe sus claves de un secreto propio, sin las URL de la base de datos, e informa los mensajes fallidos con `ReportBatchItemFailures`. Tras 3 intentos, un mensaje termina en la DLQ y su alarma de CloudWatch se dispara.
 
-## core/despacho.py — Implementado en modo en proceso (DEV-C-13 · PR #8); SQS planificado (HU-23)
+## core/despacho.py — Implementado (DEV-C-13 · PR #8 y PR #42)
 
 | Función | Descripción |
 |---|---|
-| `despachar_tarea(tipo, payload)` | **Hoy:** valida que el payload traiga `tenant_id` y el identificador del `tipo` (`TipoTarea`, `CAMPO_ID`) y ejecuta el análisis en el mismo proceso. **Planificado (HU-23):** en producción publica en la cola SQS del `tipo`; en desarrollo y tests ejecuta `calcular_*` y `aplicar_resultado_*` en el mismo proceso |
+| `despachar_tarea(tipo, payload)` | Valida que el payload traiga `tenant_id` y el identificador del `tipo` (`TipoTarea`, `CAMPO_ID`). Según `DESPACHO_MODO`: con `en_proceso` (desarrollo y tests, por defecto), ejecuta preparación, cálculo y aplicación en el mismo proceso; con `sqs` (AWS), prepara el mensaje con la sesión `vael_app` y el tenant fijado, y lo publica en la cola del `tipo` (`SQS_URL_ANALISIS_CV`, `SQS_URL_ANALISIS_ENTREVISTA`) |
 
 Colas: `vael-analisis-cv` y `vael-analisis-entrevista`, cada una con su DLQ (cola de mensajes fallidos).
 
-## core/gemini.py — Implementado (DEV-C-04 · PR #7)
+## core/gemini.py — Implementado (DEV-C-04 · PR #7; respaldo en DEV-C-15 · PR #44)
 
 | Función | Descripción |
 |---|---|
-| `consultar_gemini_json(prompt, model_name=None)` | Llama a Gemini pidiendo JSON y lo parsea |
+| `consultar_gemini_json(prompt, model_name=None, permitir_respaldo=True)` | Punto único de las llamadas de texto con salida JSON. Llama a Gemini pidiendo JSON y lo parsea. **Respaldo (DEC-025, PR #44):** con `IA_PROVEEDOR=qwen` llama directamente a Qwen; con `IA_RESPALDO=qwen`, si Gemini agota sus reintentos por un error de disponibilidad (429, 503, 504 o tiempo límite), repite la llamada con Qwen y lo registra en el log. Un error que no es de disponibilidad (por ejemplo, una clave inválida) no pasa a Qwen. `permitir_respaldo=False` lo desactiva: lo usa la medición del OE2, que mide Gemini |
 | `como_lista_str(valor)` | Normaliza listas devueltas por el modelo |
 
-Usa `google-genai` (`google-generativeai` se eliminó), con el ID de modelo verificado, registro del modelo y los parámetros de cada llamada (OE2) y **reintento con backoff exponencial ante 429, 503 y 504** (`MAX_INTENTOS = 4`, espera base de 2 s) y **tiempo límite de 60 s por llamada** (`TIEMPO_LIMITE_SEGUNDOS`, observación de TST-A-01 · PR #23).
+Usa `google-genai` (`google-generativeai` se eliminó), con el ID de modelo verificado, registro del modelo y los parámetros de cada llamada (OE2) y **reintento con backoff exponencial ante 429, 503 y 504** (`MAX_INTENTOS = 4`, espera base de 2 s) y **tiempo límite de 60 s por llamada** (`TIEMPO_LIMITE_SEGUNDOS`, observación de TST-A-01 · PR #23). Desde el PR #44, ese ciclo vive en `_consultar_gemini` y `consultar_gemini_json` lo envuelve con el respaldo. Los servicios no cambian: siguen llamando a `consultar_gemini_json`, así que el respaldo cubre el análisis de CV, el examen, la entrevista y los textos de vacantes, y también la Lambda. La entrevista por voz (Gemini Live) no tiene respaldo.
+
+## core/qwen.py — Implementado (DEV-C-15 · PR #44, DEC-025)
+
+| Función | Descripción |
+|---|---|
+| `consultar_qwen_json(prompt)` | `POST {QWEN_BASE_URL}/chat/completions` (API compatible con OpenAI: el Open WebUI de Tecsup u OpenRouter) con una instrucción de sistema que exige solo JSON; hasta 3 intentos ante 429, 500, 502, 503 y 504, y 90 s por llamada |
+| `extraer_json(texto)` | Quita el razonamiento `<think>…</think>` de Qwen3, los bloques de markdown y el texto alrededor del objeto, y lo parsea |
+| `listar_modelos()` | Lista los modelos del servidor (lo usa `probar_qwen`) |
+| `qwen_configurado()` | True si hay `QWEN_BASE_URL` y `QWEN_MODEL` |
+
+El servidor de Tecsup está en una IP privada: **solo responde desde la red del campus**. Por eso, con ese servidor, el respaldo sirve con VAEL en local dentro del campus. Con OpenRouter (`https://openrouter.ai/api/v1`, modelo `qwen/qwen3.8-flash`, de pago; DEC-026) responde desde cualquier red. En AWS el respaldo solo se configura con `-ConQwen`.
 
 ## core/scoring.py — Implementado (DEV-C-01 · PR #4)
 
@@ -65,23 +76,24 @@ Usa `google-genai` (`google-generativeai` se eliminó), con el ID de modelo veri
 
 `calcular_semaforo(puntaje_riesgo)`: verde ≤ 6, amarillo 7–18, rojo ≥ 19. Catálogo de eventos: doc 07.
 
-## core/interno.py — Planificado (DEV-C-13 · HU-23)
+## core/interno.py — Implementado (DEV-C-13 · PR #42)
 
 | Función | Descripción |
 |---|---|
-| `verificar_firma(cuerpo, marca_tiempo, firma)` | HMAC-SHA256 con el secreto de Secrets Manager; rechaza firmas inválidas y marcas de más de 5 minutos |
-| `firmar(cuerpo)` | Usada por las Lambdas para firmar su entrega |
+| `verificar_firma(cuerpo, marca_tiempo, firma)` | HMAC-SHA256 de `"<marca>." + cuerpo` con `INTERNAL_SERVICE_KEY` (Secrets Manager); rechaza firmas inválidas y marcas con más de 5 minutos de diferencia (`VENTANA_SEGUNDOS`) |
+| `firmar(cuerpo, marca_tiempo=None)` | Usada por la Lambda: devuelve la marca y la firma para las cabeceras `X-Vael-Marca-Tiempo` y `X-Vael-Firma` |
 
 ## services/analisis_cv.py
 
 | Función | Estado | Descripción |
 |---|---|---|
 | `extraer_texto_pdf(pdf_bytes)` | Implementado | PyPDF2; si falla o queda vacío, pdfminer.six |
-| `construir_prompt_analisis(texto_cv, vacante, area)` | Implementado (DEV-C-14 · HU-12, DEC-024). **Cambia (HU-23):** recibirá los datos de la vacante como diccionario, no como objeto de la base de datos | Texto del CV, requisitos, habilidades, tecnologías, nivel, instrucciones de IA; pide los cinco criterios ponderados (puntaje + justificación por criterio), sin pedir el total; exige JSON puro |
+| `datos_prompt_vacante(vacante, area)` y `construir_prompt_analisis(texto_cv, datos)` | Implementados (DEV-C-14 · PR #38; PR #42). El prompt recibe los datos de la vacante como diccionario; su texto es idéntico al anterior (verificado), así que el OE2 sigue siendo comparable | Texto del CV, requisitos, habilidades, tecnologías, nivel, instrucciones de IA; pide los cinco criterios ponderados (puntaje + justificación por criterio), sin pedir el total; exige JSON puro |
 | `_validar_y_sumar_desglose(criterios)` | Implementado (DEV-C-14 · HU-12, DEC-024) | Valida que estén los cinco criterios y que cada puntaje sea un entero dentro de su rango; `score_cv` es su suma. Si algo no cumple, lanza el error que deja al análisis como fallido (ver más abajo) |
-| `calcular_analisis_cv(mensaje)` | **Planificado (HU-23)** | Parte de cálculo: descarga el PDF, extrae el texto, llama a Gemini y devuelve el resultado. Sin base de datos |
-| `aplicar_resultado_analisis_cv(resultado, tenant_id)` | **Planificado (HU-23)** | Guarda score, clasificación, resumen, habilidades, inconsistencias y enlaces; genera la recomendación según `score_cv_minimo`; deja `cv_por_confirmar`. No emite tokens ni envía correos |
-| `analizar_cv(...)` y `analizar_cv_candidato(...)` | Implementados | Ya cumplen DEC-009 (DEV-C-10 · PR #13): guardan el análisis y dejan `cv_por_confirmar`, sin tokens ni correos. Un CV sin texto extraíble (escaneado) no va a Gemini: queda en `cv_por_confirmar` como `requiere_revision` (DEV-A-05). **Se reemplazan (HU-23)** por las dos funciones anteriores |
+| `preparar_mensaje_analisis_cv(candidato, vacante, area)` | Implementado (PR #42) | Parte de preparación (backend): el mensaje de SQS |
+| `calcular_analisis_cv(mensaje)` | Implementado (PR #42) | Parte de cálculo: descarga el PDF de S3, extrae el texto, llama a Gemini, valida y suma el desglose (DEC-024). Si no hay texto, devuelve `sin_texto` sin llamar a la IA. Sin base de datos |
+| `aplicar_resultado_analisis_cv(candidato, resultado, db)` | Implementado (PR #42) | Guarda score, desglose, clasificación, resumen, habilidades, inconsistencias y enlaces, y deja `cv_por_confirmar`; la recomendación según `score_cv_minimo` la calcula el servicio de decisiones. No emite tokens ni envía correos. Idempotente: solo aplica si el candidato está en `postulado` o `cv_analizando` |
+| `analizar_cv(...)` y `analizar_cv_candidato(...)` | Implementados | Modo en proceso: encadenan preparación, cálculo y aplicación. Cumplen DEC-009 (DEV-C-10 · PR #13). Un CV sin texto extraíble (escaneado) no va a Gemini: queda en `cv_por_confirmar` como `requiere_revision` (DEV-A-05). Si el cálculo falla, el candidato vuelve a `postulado` |
 
 **Corregido (DEV-C-14 · PR #38, DEC-024):** desde su versión 1, este documento describía un desglose ponderado del score (match de habilidades 0-40, experiencia 0-20, formación 0-15, coherencia 0-15, trayectoria 0-10) que el código nunca implementó: el prompt pedía a Gemini un único puntaje global. DEC-024 corrigió el código: `construir_prompt_analisis` pide los cinco criterios por separado, cada uno con una justificación breve, y `_validar_y_sumar_desglose` calcula `score_cv` como su suma, sin depender de que el modelo sume bien. El desglose se guarda en `Candidato.score_desglose` (doc 05) y se muestra en el detalle del candidato (doc 06; RF-A-10 del doc 16). Los pesos son fijos para todo el sistema en esta versión; hacerlos configurables por empresa queda como trabajo futuro.
 
@@ -102,7 +114,8 @@ Respuesta esperada: doc 07, etapa 3.
 | `generar_token_efimero_live()` | Implementado | `expireTime` 30 min; `newSessionExpireTime` 10 min |
 | `generar_pool_preguntas(...)` | Implementado | 8 a 12 preguntas con prioridad |
 | `construir_system_instruction(...)` | Implementado. **Cambia (DEV-B-11, ciclo siguiente):** del voseo al español neutro | Comportamiento de EVA |
-| `analizar_entrevista(...)` | Implementado; `score_final` con DEC-007 (DEV-C-01 · PR #4). **Cambia (HU-23):** se divide en `calcular_analisis_entrevista` (Lambda) y `aplicar_resultado_analisis_entrevista` (backend) | Nota por dimensión con justificación; deja `entrevista_realizada` |
+| `analizar_entrevista(transcripcion, dimensiones)` | Implementado (DEV-C-01 · PR #4; PR #42) | Nota por dimensión con justificación. Recibe las dimensiones como diccionarios (`datos_dimension`) |
+| `preparar_mensaje_analisis_entrevista`, `calcular_analisis_entrevista` y `aplicar_resultado_analisis_entrevista` | Implementados (PR #42) | Preparación (backend), cálculo (Lambda, sin base de datos) y aplicación (backend): guarda la nota, calcula `score_final` con DEC-007 y deja `entrevista_realizada`. Idempotente: no aplica si la entrevista ya tiene nota |
 
 ## services/decisiones.py — Implementado (DEV-C-10 · PR #13 · HU-15, HU-16)
 
@@ -178,7 +191,9 @@ Las métricas del dashboard (DEV-A-10 · PR #29) se calculan en `routers/metrica
 | `transcribir_audio` | Implementado, sin uso (se decide en el ciclo siguiente) |
 | `subir_archivo`, `descargar_archivo`, `generar_url_prefirmada` | Implementados (S3; URLs de 1 hora) |
 | `enviar_correo` | Implementado (SES) |
-| `encolar_tarea` | Implementado, sin uso. Lo usará `despachar_tarea` en producción |
+| `encolar_tarea` | Implementado; lo usa `despachar_tarea` en modo `sqs` (PR #42) |
+
+Los clientes de AWS usan el rol de la tarea o de la Lambda. Con credenciales temporales (la Lambda), incluyen el token de sesión (`AWS_SESSION_TOKEN`): sin él, S3 respondía `InvalidAccessKeyId` (hallado en la prueba en AWS del 2026-11-08).
 
 ## scripts/ — Implementado
 
@@ -189,12 +204,14 @@ Las métricas del dashboard (DEV-A-10 · PR #29) se calculan en `routers/metrica
 | `semillas` | DEV-C-03 · PR #15 | Carga los datos del doc 13 (empresas A y B, usuarios por rol, áreas, plantillas, vacantes y los datos de la empresa testigo B). Contraseñas desde `SEED_PASSWORD` o `SEED_PASSWORD_<ROL>`; reutiliza `crear_empresa`. Idempotente. **Ampliado (DEV-A-07 · PR #28):** candidatos de TI-2026-001 con el proceso completo (doc 13 v1.4), sin enviar correos |
 | `generar_cvs` | DEV-C-03 · PR #15 | Genera los PDF de los CV ficticios desde `backend/seeds/cvs_texto/`, incluidos el escaneado (CV-TI-11) y el dañado (CV-TI-12) |
 | `exportar_openapi` | DEV-C-09 · PR #16 (DEC-008) | Exporta el OpenAPI a `frontend/openapi.json` para generar el cliente tipado |
+| `medir_oe2` | TST-A-05 · PR #35 y PR #45; TST-A-06 · PR #48 (en revisión) | Mide el OE2 (doc 14) con llamadas reales al modelo. **`--proveedor gemini\|qwen` (obligatorio, DEC-026):** Gemini sin respaldo, o Qwen directo por `consultar_qwen_json`. Cada proveedor tiene su registro en `docs/metricas/oe2_<proveedor>/` (`consistencia.json`, `intento_NN_<motivo>.json`, `partes/`). Cada ejecución registra proveedor, modelo y, en Qwen, el servidor; nunca la clave. **Por partes (PR #45):** `--cv <código>` y `--unir`, para no superar la cuota diaria |
+| `probar_qwen` | DEV-C-15 · PR #44 | Verifica la conexión con Qwen: lista los modelos y hace una consulta de prueba en JSON contra el servidor configurado |
 
 ## Consideraciones transversales
 
 - **Idempotencia:** SQS entrega cada mensaje al menos una vez; `aplicar_resultado_*` y el servicio de decisiones no duplican filas, tokens ni correos.
 - **Logs:** JSON con `tenant_id`, `candidato_id`, operación y `duration_ms` (DEV-C-08).
-- **Cuota de Gemini:** con reintento y backoff (DEV-C-04); si se agota, el mensaje vuelve a la cola y, tras los reintentos, termina en la DLQ con alarma.
+- **Cuota de Gemini:** con reintento y backoff (DEV-C-04); en el campus, con `IA_RESPALDO=qwen`, responde Qwen (PR #44); si no, el mensaje vuelve a la cola y, tras los reintentos, termina en la DLQ con alarma.
 
 ## Historial
 
@@ -206,3 +223,5 @@ Las métricas del dashboard (DEV-A-10 · PR #29) se calculan en `routers/metrica
 | 2.2 | 2026-10-27 | Cierre del Sprint 1: implementados despachador en proceso, `google-genai` con reintento, score, logs JSON, servicio de decisiones, correo de cierre, sesiones, vacantes, candidatos y scripts. Emociones eliminadas. La división cálculo/aplicación y la firma HMAC quedan para HU-23. Pendiente: lote de la etapa entrevista (DEC-022) |
 | 2.3 | 2026-11-03 | Sprint 2: recomendación de finalistas por `top_candidatos_finalistas` con `ranking_vacante` y `recomendaciones_finalistas` (DEC-022, PR #27); `enviar_correos=False` para las semillas (PR #28); banco de talento y métricas implementados en sus routers (PR #29, #31); reintento ante 504 y tiempo límite de Gemini (PR #23) |
 | 3.0 | 2026-11-04 | **Corrección (versión mayor):** la sección de `services/analisis_cv.py` describía desde la v1 un desglose ponderado que el código no implementaba; DEC-024 lo implementó (DEV-C-14 · PR #38): `construir_prompt_analisis` pide los cinco criterios con su justificación y `_validar_y_sumar_desglose` valida y suma `score_cv` |
+| 3.1 | 2026-11-09 | HU-23 integrada (DEV-C-13 · PR #42): despachador con modo `sqs`, `core/interno.py`, y división en preparación, cálculo y aplicación de los análisis de CV y de entrevista pasan a Implementado; Lambda con secreto propio y DLQ; token de sesión en los clientes de AWS |
+| 3.2 | 2026-11-10 | Respaldo de IA (DEV-C-15 · PR #44, DEC-025): `consultar_gemini_json` con `permitir_respaldo` y `core/qwen.py`; scripts `medir_oe2` (por partes, PR #45; registros separados de Gemini y Qwen, DEC-026, PR #48 en revisión) y `probar_qwen` agregados a la tabla |
